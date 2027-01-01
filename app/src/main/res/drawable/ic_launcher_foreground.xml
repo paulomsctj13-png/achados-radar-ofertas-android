@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- Shopping bag body -->
+    <path
+        android:fillColor="#FFFF5722"
+        android:pathData="M34,42 L74,42 L77,78 C77.3,81.5 74.5,84 71,84 L37,84 C33.5,84 30.7,81.5 31,78 Z" />
+    <!-- Bag handle -->
+    <path
+        android:strokeColor="#FFFFC107"
+        android:strokeWidth="4.5"
+        android:strokeLineCap="round"
+        android:fillColor="#00000000"
+        android:pathData="M43,42 L43,35 C43,29 48,24 54,24 C60,24 65,29 65,35 L65,42" />
+    <!-- Lightning / deal spark inside bag -->
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M56,50 L45,64 L53,64 L51,76 L63,61 L55,61 Z" />
+</vector>

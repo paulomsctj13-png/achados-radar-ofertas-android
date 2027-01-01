@@ -52,6 +52,10 @@ class AchadosRepository(context: Context) {
                             heatScore = obj.optInt("heatScore", 1),
                             isFeatured = obj.optBoolean("isFeatured", false),
                             freeShipping = obj.optBoolean("freeShipping", true),
+                            officialStore = obj.optBoolean("officialStore", false),
+                            shopName = obj.optString("shopName", ""),
+                            rating = obj.optDouble("rating", 0.0),
+                            sales = obj.optInt("sales", 0),
                             createdAtMillis = obj.optLong("createdAtMillis", System.currentTimeMillis())
                         )
                     )
@@ -80,6 +84,10 @@ class AchadosRepository(context: Context) {
                 put("heatScore", deal.heatScore)
                 put("isFeatured", deal.isFeatured)
                 put("freeShipping", deal.freeShipping)
+                put("officialStore", deal.officialStore)
+                put("shopName", deal.shopName)
+                put("rating", deal.rating)
+                put("sales", deal.sales)
                 put("createdAtMillis", deal.createdAtMillis)
             }
             arr.put(obj)

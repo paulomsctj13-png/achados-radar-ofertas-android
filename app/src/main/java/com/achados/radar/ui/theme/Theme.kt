@@ -30,6 +30,8 @@ val MercadoLivreColor = Color(0xFFFFE600)
 val MercadoLivreOnColor = Color(0xFF1E235A)
 val AmazonColor = Color(0xFFFF9900)
 val AmazonOnColor = Color(0xFF131921)
+val AliExpressColor = Color(0xFFE62E04)
+val AliExpressOnColor = Color(0xFFFFFFFF)
 
 private val AchadosColorScheme = darkColorScheme(
     primary = BrandOrange,

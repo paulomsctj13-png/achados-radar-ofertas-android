@@ -1,0 +1,109 @@
+rules_version = '2';
+
+// Assumed Data Model:
+// Collection ofertas (ID: itemId / bot deal ID) -> fields:
+//   id: string (required, immutable, size 1..120)
+//   title: string (required, size 1..200)
+//   description: string (required, size 0..1000)
+//   store: string (required, enum: SHOPEE | MERCADO_LIVRE | AMAZON | ALIEXPRESS)
+//   category: string (required, enum: ELETRONICOS | CASA | MODA | BELEZA | GAMES | MERCADO)
+//   shopName: string (optional, size 0..120)
+//   officialStore: bool (required)
+//   originalPrice: number (required, >= 0)
+//   promoPrice: number (required, > 0)
+//   discountPercent: number (required, 0..99)
+//   rating: number (required, 0..5)
+//   sales: number (required, >= 0)
+//   coupon: string (optional, size 0..40)
+//   buyUrl: string (required, valid http/https URL, size <= 2048)
+//   imageUrl: string (optional, empty or valid http/https URL, size <= 2048)
+//   freeShipping: bool (required)
+//   source: string (required, size 1..40)
+//   createdAtMillis: number (required, > 0)
+//
+// Access Matrix:
+// Collection ofertas ->
+//   get, list: public (read-only public product deal catalog with zero PII, consumed by Android APK)
+//   create, update: admin only (paulomsctj13@gmail.com with verified email) or server-side bot via Admin SDK / Service Account; full schema + size validation
+//   delete: admin only (paulomsctj13@gmail.com with verified email) or server-side bot via Admin SDK / Service Account
+// All other paths: denied by default.
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    function isAdmin() {
+      return isAuthenticated()
+        && request.auth.token.email == 'paulomsctj13@gmail.com'
+        && request.auth.token.email_verified == true;
+    }
+
+    function isValidUrl(url) {
+      return url is string
+        && url.size() <= 2048
+        && (url.matches("^https://.*") || url.matches("^http://.*"));
+    }
+
+    function isValidOptionalUrl(url) {
+      return url is string && (url.size() == 0 || isValidUrl(url));
+    }
+
+    function isValidStore(store) {
+      return store is string && store in ['SHOPEE', 'MERCADO_LIVRE', 'AMAZON', 'ALIEXPRESS'];
+    }
+
+    function isValidCategory(category) {
+      return category is string && category in ['ELETRONICOS', 'CASA', 'MODA', 'BELEZA', 'GAMES', 'MERCADO'];
+    }
+
+    function isValidOferta(data) {
+      return data.keys().hasAll([
+          'id', 'title', 'description', 'store', 'category',
+          'officialStore', 'originalPrice', 'promoPrice', 'discountPercent',
+          'rating', 'sales', 'buyUrl', 'freeShipping', 'source', 'createdAtMillis'
+        ])
+        && data.keys().hasOnly([
+          'id', 'title', 'description', 'store', 'category', 'shopName',
+          'officialStore', 'originalPrice', 'promoPrice', 'discountPercent',
+          'rating', 'sales', 'coupon', 'buyUrl', 'imageUrl',
+          'freeShipping', 'source', 'createdAtMillis'
+        ])
+        && data.id is string && data.id.size() >= 1 && data.id.size() <= 120
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 200
+        && data.description is string && data.description.size() <= 1000
+        && isValidStore(data.store)
+        && isValidCategory(data.category)
+        && (!('shopName' in data) || (data.shopName is string && data.shopName.size() <= 120))
+        && data.officialStore is bool
+        && data.originalPrice is number && data.originalPrice >= 0
+        && data.promoPrice is number && data.promoPrice > 0
+        && data.discountPercent is number && data.discountPercent >= 0 && data.discountPercent <= 99
+        && data.rating is number && data.rating >= 0 && data.rating <= 5
+        && data.sales is number && data.sales >= 0
+        && (!('coupon' in data) || (data.coupon is string && data.coupon.size() <= 40))
+        && isValidUrl(data.buyUrl)
+        && (!('imageUrl' in data) || isValidOptionalUrl(data.imageUrl))
+        && data.freeShipping is bool
+        && data.source is string && data.source.size() >= 1 && data.source.size() <= 40
+        && data.createdAtMillis is number && data.createdAtMillis > 0;
+    }
+
+    match /ofertas/{dealId} {
+      allow get, list: if true;
+      allow create: if isAdmin()
+        && isValidOferta(request.resource.data)
+        && request.resource.data.id == dealId;
+      allow update: if isAdmin()
+        && isValidOferta(request.resource.data)
+        && request.resource.data.id == resource.data.id
+        && request.resource.data.id == dealId;
+      allow delete: if isAdmin();
+    }
+
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

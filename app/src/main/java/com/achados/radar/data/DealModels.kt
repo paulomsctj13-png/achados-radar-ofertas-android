@@ -1,6 +1,8 @@
 package com.achados.radar.data
 
 import androidx.compose.ui.graphics.Color
+import com.achados.radar.ui.theme.AliExpressColor
+import com.achados.radar.ui.theme.AliExpressOnColor
 import com.achados.radar.ui.theme.AmazonColor
 import com.achados.radar.ui.theme.AmazonOnColor
 import com.achados.radar.ui.theme.MercadoLivreColor
@@ -18,12 +20,13 @@ enum class Store(
     val baseUrl: String
 ) {
     SHOPEE("Shopee", ShopeeColor, ShopeeOnColor, "https://shopee.com.br"),
+    ALIEXPRESS("AliExpress", AliExpressColor, AliExpressOnColor, "https://pt.aliexpress.com"),
     MERCADO_LIVRE("Mercado Livre", MercadoLivreColor, MercadoLivreOnColor, "https://www.mercadolivre.com.br"),
     AMAZON("Amazon", AmazonColor, AmazonOnColor, "https://www.amazon.com.br");
 
     companion object {
         fun fromNameOrDefault(name: String): Store =
-            entries.firstOrNull { it.name == name } ?: SHOPEE
+            entries.firstOrNull { it.name.equals(name, ignoreCase = true) } ?: SHOPEE
     }
 }
 
@@ -37,7 +40,7 @@ enum class DealCategory(val displayName: String, val emoji: String) {
 
     companion object {
         fun fromNameOrDefault(name: String): DealCategory =
-            entries.firstOrNull { it.name == name } ?: ELETRONICOS
+            entries.firstOrNull { it.name.equals(name, ignoreCase = true) } ?: ELETRONICOS
     }
 }
 
@@ -63,6 +66,10 @@ data class Deal(
     val heatScore: Int = 100,
     val isFeatured: Boolean = false,
     val freeShipping: Boolean = true,
+    val officialStore: Boolean = false,
+    val shopName: String = "",
+    val rating: Double = 0.0,
+    val sales: Int = 0,
     val createdAtMillis: Long = System.currentTimeMillis()
 ) {
     val discountPercent: Int

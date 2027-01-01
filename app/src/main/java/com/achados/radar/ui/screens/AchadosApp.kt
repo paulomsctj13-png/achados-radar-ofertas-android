@@ -73,6 +73,7 @@ import androidx.compose.ui.unit.sp
 import com.achados.radar.data.AchadosRepository
 import com.achados.radar.data.Deal
 import com.achados.radar.data.DealCategory
+import com.achados.radar.data.FirestoreSyncService
 import com.achados.radar.data.SampleDeals
 import com.achados.radar.data.SortOption
 import com.achados.radar.data.Store
@@ -106,14 +107,14 @@ fun AchadosApp() {
     val scope = rememberCoroutineScope()
 
     var customDeals by remember { mutableStateOf(repository.loadCustomDeals()) }
-    var telegramDeals by remember { mutableStateOf(repository.loadCachedTelegramDeals()) }
+    var syncedDeals by remember { mutableStateOf(repository.loadCachedTelegramDeals()) }
     var favoriteIds by remember { mutableStateOf(repository.loadFavoriteIds()) }
     var heatedIds by remember { mutableStateOf(repository.loadHeatedIds()) }
     var isSyncing by remember { mutableStateOf(false) }
-    var syncStatusLabel by remember { mutableStateOf("@buscamu") }
+    var syncStatusLabel by remember { mutableStateOf("Firestore") }
 
-    val allDeals = remember(customDeals, telegramDeals) {
-        val baseFeed = if (telegramDeals.isNotEmpty()) telegramDeals else SampleDeals.initialList()
+    val allDeals = remember(customDeals, syncedDeals) {
+        val baseFeed = if (syncedDeals.isNotEmpty()) syncedDeals else SampleDeals.initialList()
         customDeals + baseFeed
     }
 
@@ -131,27 +132,43 @@ fun AchadosApp() {
         }
     }
 
-    fun syncTelegram(showFeedback: Boolean) {
+    fun syncFeeds(showFeedback: Boolean) {
         if (isSyncing) return
         scope.launch {
             isSyncing = true
-            val result = TelegramSyncService.fetchChannelDeals(TelegramSyncService.DEFAULT_CHANNEL)
+            val fsResult = FirestoreSyncService.fetchDeals()
+            val tgResult = TelegramSyncService.fetchChannelDeals(TelegramSyncService.DEFAULT_CHANNEL)
             isSyncing = false
-            if (result.deals.isNotEmpty()) {
-                telegramDeals = result.deals
-                repository.saveCachedTelegramDeals(result.deals)
-                syncStatusLabel = "@buscamu • ${result.syncedCount}"
-                if (showFeedback) {
-                    showMessage("${result.syncedCount} ofertas sincronizadas de @buscamu!")
+
+            val seenUrls = HashSet<String>()
+            val merged = buildList {
+                fsResult.deals.forEach { deal ->
+                    if (seenUrls.add(deal.buyUrl)) add(deal)
                 }
-            } else if (result.error != null && showFeedback) {
-                showMessage(result.error)
+                tgResult.deals.forEach { deal ->
+                    if (seenUrls.add(deal.buyUrl)) add(deal)
+                }
+            }.sortedByDescending { it.createdAtMillis }
+
+            if (merged.isNotEmpty()) {
+                syncedDeals = merged
+                repository.saveCachedTelegramDeals(merged)
+                syncStatusLabel = if (fsResult.deals.isNotEmpty()) {
+                    "Firestore • ${merged.size}"
+                } else {
+                    "@buscamu • ${merged.size}"
+                }
+                if (showFeedback) {
+                    showMessage("${merged.size} ofertas sincronizadas!")
+                }
+            } else if (showFeedback) {
+                showMessage(fsResult.error ?: tgResult.error ?: "Nenhuma oferta encontrada agora.")
             }
         }
     }
 
     LaunchedEffect(Unit) {
-        syncTelegram(showFeedback = false)
+        syncFeeds(showFeedback = false)
     }
 
     fun toggleFavorite(dealId: String) {
@@ -247,8 +264,8 @@ fun AchadosApp() {
             AchadosTopBar(
                 statusLabel = syncStatusLabel,
                 isSyncing = isSyncing,
-                isLive = telegramDeals.isNotEmpty(),
-                onSyncClick = { syncTelegram(showFeedback = true) },
+                isLive = syncedDeals.isNotEmpty(),
+                onSyncClick = { syncFeeds(showFeedback = true) },
                 onOpenTelegramClick = { openExternalUrl("https://t.me/buscamu") }
             )
         },

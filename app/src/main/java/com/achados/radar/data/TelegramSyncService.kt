@@ -131,6 +131,12 @@ object TelegramSyncService {
 
             val baseHeat = (80 + (explicitDiscount * 4) + (postNumber.toIntOrNull()?.rem(50) ?: 10))
                 .coerceIn(50, 999)
+            val ratingMatch = Regex("""⭐\s*([\d.,]+)\s*\|\s*(\d+)""").find(plainText)
+            val ratingVal = ratingMatch?.groupValues?.get(1)?.replace(",", ".")?.toDoubleOrNull() ?: 0.0
+            val salesVal = ratingMatch?.groupValues?.get(2)?.toIntOrNull() ?: 0
+            val shopMatch = Regex("""Loja oficial:\s*(.+)""", RegexOption.IGNORE_CASE).find(plainText)
+            val shopNameVal = shopMatch?.groupValues?.get(1)?.trim() ?: ""
+            val isOfficial = shopNameVal.isNotBlank()
 
             deals.add(
                 Deal(
@@ -147,8 +153,11 @@ object TelegramSyncService {
                     postedAgo = postedAgo,
                     heatScore = baseHeat,
                     isFeatured = false,
-                    freeShipping = plainText.contains("frete grátis", ignoreCase = true) ||
-                        plainText.contains("loja oficial", ignoreCase = true),
+                    freeShipping = plainText.contains("frete grátis", ignoreCase = true) || isOfficial,
+                    officialStore = isOfficial,
+                    shopName = shopNameVal,
+                    rating = ratingVal,
+                    sales = salesVal,
                     createdAtMillis = timestampMillis
                 )
             )
@@ -169,6 +178,7 @@ object TelegramSyncService {
     private fun isStoreLink(url: String): Boolean {
         val u = url.lowercase(Locale.ROOT)
         return u.contains("shopee") || u.contains("shope.ee") ||
+            u.contains("aliexpress") || u.contains("ali.ski") ||
             u.contains("mercadolivre") || u.contains("meli.la") ||
             u.contains("amazon") || u.contains("amzn.to")
     }
@@ -176,6 +186,8 @@ object TelegramSyncService {
     private fun detectStore(url: String, text: String): Store {
         val combined = "${url.lowercase(Locale.ROOT)} ${text.lowercase(Locale.ROOT)}"
         return when {
+            combined.contains("aliexpress") || combined.contains("ali.ski") ->
+                Store.ALIEXPRESS
             combined.contains("mercadolivre") || combined.contains("meli.la") || combined.contains("mercado livre") ->
                 Store.MERCADO_LIVRE
             combined.contains("amazon") || combined.contains("amzn.to") ->

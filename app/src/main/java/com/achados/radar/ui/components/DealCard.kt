@@ -325,7 +325,26 @@ fun DealCard(
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        StoreBadge(deal.store)
+                        Row(
+                            horizontalArrangement = Arrangement.spacedBy(5.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            StoreBadge(deal.store)
+                            if (deal.officialStore) {
+                                Surface(
+                                    color = Color(0x2229B6F6),
+                                    shape = RoundedCornerShape(6.dp)
+                                ) {
+                                    Text(
+                                        text = "✓ Oficial",
+                                        color = Color(0xFF4FC3F7),
+                                        fontSize = 10.sp,
+                                        fontWeight = FontWeight.ExtraBold,
+                                        modifier = Modifier.padding(horizontal = 6.dp, vertical = 3.dp)
+                                    )
+                                }
+                            }
+                        }
                         Text(
                             text = deal.postedAgo,
                             color = TextMuted,
@@ -340,6 +359,22 @@ fun DealCard(
                         maxLines = 2,
                         overflow = TextOverflow.Ellipsis
                     )
+
+                    if (deal.rating > 0.0) {
+                        val ratingText = buildString {
+                            append("★ ${"%.1f".format(deal.rating)}")
+                            if (deal.sales > 0) append(" • ${deal.sales} vendidos")
+                            if (deal.shopName.isNotBlank()) append(" • ${deal.shopName}")
+                        }
+                        Text(
+                            text = ratingText,
+                            color = BrandAmber,
+                            fontSize = 11.sp,
+                            fontWeight = FontWeight.Medium,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
 
                     Row(
                         verticalAlignment = Alignment.CenterVertically,

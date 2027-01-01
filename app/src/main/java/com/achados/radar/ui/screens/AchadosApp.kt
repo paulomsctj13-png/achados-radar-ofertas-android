@@ -73,7 +73,7 @@ import androidx.compose.ui.unit.sp
 import com.achados.radar.data.AchadosRepository
 import com.achados.radar.data.Deal
 import com.achados.radar.data.DealCategory
-import com.achados.radar.data.FirestoreSyncService
+import com.achados.radar.data.GitHubFeedSyncService
 import com.achados.radar.data.SampleDeals
 import com.achados.radar.data.SortOption
 import com.achados.radar.data.Store
@@ -111,7 +111,7 @@ fun AchadosApp() {
     var favoriteIds by remember { mutableStateOf(repository.loadFavoriteIds()) }
     var heatedIds by remember { mutableStateOf(repository.loadHeatedIds()) }
     var isSyncing by remember { mutableStateOf(false) }
-    var syncStatusLabel by remember { mutableStateOf("Firestore") }
+    var syncStatusLabel by remember { mutableStateOf("@buscamu") }
 
     val allDeals = remember(customDeals, syncedDeals) {
         val baseFeed = if (syncedDeals.isNotEmpty()) syncedDeals else SampleDeals.initialList()
@@ -136,13 +136,13 @@ fun AchadosApp() {
         if (isSyncing) return
         scope.launch {
             isSyncing = true
-            val fsResult = FirestoreSyncService.fetchDeals()
+            val feedResult = GitHubFeedSyncService.fetchDeals()
             val tgResult = TelegramSyncService.fetchChannelDeals(TelegramSyncService.DEFAULT_CHANNEL)
             isSyncing = false
 
             val seenUrls = HashSet<String>()
             val merged = buildList {
-                fsResult.deals.forEach { deal ->
+                feedResult.deals.forEach { deal ->
                     if (seenUrls.add(deal.buyUrl)) add(deal)
                 }
                 tgResult.deals.forEach { deal ->
@@ -153,16 +153,12 @@ fun AchadosApp() {
             if (merged.isNotEmpty()) {
                 syncedDeals = merged
                 repository.saveCachedTelegramDeals(merged)
-                syncStatusLabel = if (fsResult.deals.isNotEmpty()) {
-                    "Firestore • ${merged.size}"
-                } else {
-                    "@buscamu • ${merged.size}"
-                }
+                syncStatusLabel = "Bots • ${merged.size}"
                 if (showFeedback) {
                     showMessage("${merged.size} ofertas sincronizadas!")
                 }
             } else if (showFeedback) {
-                showMessage(fsResult.error ?: tgResult.error ?: "Nenhuma oferta encontrada agora.")
+                showMessage(feedResult.error ?: tgResult.error ?: "Nenhuma oferta encontrada agora.")
             }
         }
     }
